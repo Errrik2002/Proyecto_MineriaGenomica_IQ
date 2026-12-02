@@ -1,8 +1,10 @@
 # El siguiente analisis sera para la enzima de YcaO de thiocillina, lactocillina y microccocina.
 install.packages("htmltools") 
+install.packages("htmlwidgets")
 
 library(Biostrings)
 library(msa)
+??heattree
 library(seqinr)
 library(ggmsa)
 library(ape)
@@ -11,15 +13,18 @@ library(DECIPHER)
 library(microseq)
 library(heattree)
 library(htmltools)
+library(htmlwidgets)
 
 conjunto_noactinomicetos_Ycao <- readAAStringSet("01_RawData/conjunto_thiopeptidos_no_actinomicetos/no_actinomicetos_YcaO.txt")
 conjunto_noactinomicetos_Ycao
 #son 756 secuencias
 summary(width(conjunto_noactinomicetos_Ycao))
 
+?msa()
+
 #Eliminar secuencias repetidas en caso de que tenga
 conjunto_noactinomicetos_Ycao_unicos <- conjunto_noactinomicetos_Ycao[!duplicated(as.character(conjunto_noactinomicetos_Ycao))]
-conjunto_noactinomicetos_Ycao_unicos
+length(conjunto_noactinomicetos_Ycao_unicos)
 #### Si habia repetidas, las secuencias finales son 542 secuencias
 summary(width(conjunto_noactinomicetos_Ycao_unicos))
 saveRDS(conjunto_noactinomicetos_Ycao_unicos,"03_Results/conjunto_noactinomicetos_YcaO/secuencias_unicas_YcaO.rds")
@@ -35,6 +40,17 @@ writeXStringSet(conjunto_noactinomicetos_MSA_compatible, "03_Results/conjunto_no
 conjunto_noactinomicetos_MSA_ajustado <- readAAMultipleAlignment("03_Results/conjunto_noactinomicetos_YcaO/conjunto_MSA_ajustado_clipkit.fasta")
 conjunto_noactinomicetos_MSA_ajustado_compatible <- unmasked(conjunto_noactinomicetos_MSA_ajustado)
 BrowseSeqs(conjunto_noactinomicetos_MSA_ajustado_compatible)
+
+msaConsensusSequence(conjunto_noactinomicetos_MSA_ajustado)
+
+png("04_Plots/alineamiento_conjunto.png", width = 40, height = 20)
+# 2. Create the plot
+ggmsa(conjunto_noactinomicetos_MSA_ajustado, start = 670, end = 720, char_width = 0.5, seq_name = T)+
+  geom_seqlogo()+
+  geom_msaBar()
+# 3. Close the file
+dev.off()
+
 
 #######Funcion para conocer porcentajes de Gaps
 porcentaje_de_gaps <- function(x){
@@ -109,7 +125,9 @@ View(metadata_claude)
 iqtree_conjunto_noactinomicetos_Ycao_ML <- read.tree("03_Results/conjunto_noactinomicetos_YcaO/conjunto_MSA_ajustado_clipkit.fasta.treefile")
 
 metadata_Query <- readRDS("03_Results/conjunto_noactinomicetos_YcaO/metadata_homologos.rds")
-heat_tree(iqtree_conjunto_noactinomicetos_Ycao_ML, metadata = metadata_Query)
+arbol_html <- heat_tree(iqtree_conjunto_noactinomicetos_Ycao_ML, metadata = metadata_Query)
+saveWidget(arbol_html, "03_Results/arbol_conjunto.html", selfcontained = TRUE)
+
 
 ##### Candidatos #######
 candidato1 <- subset(metadata_Query, metadata_Query$accession == "MBP3040987.1")
